@@ -172,4 +172,3 @@ jobs:
                 :---:
                 Preview removed because the pull request was closed.
                 ${{ steps.preview-step.outputs.action-start-time }}
-
