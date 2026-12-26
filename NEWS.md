@@ -15,7 +15,7 @@
   The `primary_article` and `primary_article_url` fields are updated to
   reflect that the original study is undocumented in the textbook or
   companion materials.
-- Bumped development version to `0.0.0.9019`.
+- Bumped development version to `0.0.0.9020`.
 - Replaced hand-built Kaplan-Meier and linear-model diagnostic plots
   with package helpers (`survminer::ggsurvplot()` and
   `ggplot2::autoplot()`, with `{ggfortify}` supplying the S3 method)
