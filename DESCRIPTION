@@ -36,6 +36,6 @@ Suggests:
     ggfortify,
     survminer
 Config/testthat/edition: 3
-Config/Needs/website: quarto
+Config/Needs/website: quarto, swimplot
 LazyData: true
 Config/roxygen2/version: 8.1.0
