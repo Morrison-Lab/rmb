@@ -8,3 +8,11 @@
 - Kaplan-Meier and linear-model diagnostic plots via `survminer::ggsurvplot()` and `ggplot2::autoplot()` (with `{ggfortify}`).
 - Helper functions: `is_binary()`, `is_count()`, `format_scientific_conclusions()`.
 - Documentation website built with [`{altdoc}`](https://altdoc.etiennebacher.com/) and Quarto.
+
+* The docs workflow installs the R package from `quarto-dev/quarto-r`,
+  because `quarto-dev/quarto` has no R package and failed dependency
+  resolution ([`gha#1137`](https://github.com/Morrison-Lab/gha/issues/1137)).
+
+* The documentation check no longer fails when a newer `roxygen2` only rewrites
+  the `Config/roxygen2/version` or `RoxygenNote` field in `DESCRIPTION`.
+  It still fails on any other change to `DESCRIPTION`, `NAMESPACE`, or `man/`.
