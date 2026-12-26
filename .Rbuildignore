@@ -34,3 +34,5 @@
 ^\.Rprofile$
 ^_extensions$
 ^cran-comments\.md$
+^AGENTS\.md$
+^\.claude$
