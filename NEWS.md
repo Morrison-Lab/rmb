@@ -1,5 +1,9 @@
 # rmb (development version)
 
+* The documentation check (`R-check-docs.yml`) now calls the shared `check-extra.yml` workflow
+  in [`Morrison-Lab/gha`](https://github.com/Morrison-Lab/gha) instead of carrying its own copy.
+  It checks the same files as before.
+
 * Added `AGENTS.md` and `.claude/settings.json`
   so AI coding agents load the shared lab rules from
   [`Morrison-Lab/ai-config`](https://github.com/Morrison-Lab/ai-config);
