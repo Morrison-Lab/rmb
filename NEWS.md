@@ -1,5 +1,12 @@
 # rmb (development version)
 
+* The workflows now ask for only the permissions that they need.
+  Apart from the Copilot setup, the checkout step no longer stores the job's token.
+  The documentation workflow no longer pastes the tag typed for a manual run
+  into a shell command.
+  The `/document` and `/style` commands now mark the right folder as safe for `git`.
+  A new check, `lint-workflows.yml`, fails a pull request that brings such a problem back.
+
 * The workflows now name each action from outside the lab by its full commit,
   with the version in a comment, so an action's owner cannot change the code that they run.
   Dependabot now proposes updates of both each week,
