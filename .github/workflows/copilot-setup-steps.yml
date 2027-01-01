@@ -45,7 +45,8 @@ jobs:
           fi
 
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # zizmor: ignore[artipacked] Copilot setup file, left as the Copilot agent expects it  # v7.0.1
+        # zizmor: ignore[artipacked] Copilot setup file, left as the Copilot agent expects it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install system dependencies
         if: steps.check_label.outputs.skip != 'true'
