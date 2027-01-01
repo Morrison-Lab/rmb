@@ -1,7 +1,8 @@
 # rmb (development version)
 
 * The workflows now ask for only the permissions that they need.
-  Apart from the Copilot setup, the checkout step no longer stores the job's token.
+  Apart from the Copilot setup, the checkout steps in this repository's own workflow files
+  no longer store the job's token.
   The documentation workflow no longer pastes the tag typed for a manual run
   into a shell command.
   The `/document` and `/style` commands now mark the right folder as safe for `git`.

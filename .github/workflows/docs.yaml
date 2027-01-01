@@ -125,7 +125,7 @@ jobs:
           TAG: ${{ github.event.inputs.tag }}
         run: |
           # The tag is typed by hand, and a line break in it would set another variable.
-          if [[ "$TAG" == *$'\n'* ]]; then
+          if [[ "$TAG" == *[$'\r\n']* ]]; then
             echo "::error::The tag must be one line."
             exit 1
           fi
