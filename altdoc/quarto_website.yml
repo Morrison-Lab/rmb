@@ -20,6 +20,11 @@ website:
     search: true
     pinned: false
     right:
+      # The docs workflow replaces this menu with the versions it finds.
+      - text: Versions
+        menu:
+          - text: "$ALTDOC_PACKAGE_VERSION (dev)"
+            href: https://morrison-lab.github.io/rmb/dev/
       - icon: github
         href: $ALTDOC_PACKAGE_URL_GITHUB
         aria-label: $ALTDOC_PACKAGE_NAME GitHub
