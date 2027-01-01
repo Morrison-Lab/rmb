@@ -1,188 +1,61 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
-# Deploys altdoc for Pull Requests, tags, and pushes to main branch
-# PRs are deployed to /preview/pr<number>/
-# Tags are deployed to /<tag>/
+# Renders the package's altdoc site, and deploys each version to gh-pages:
+# - a pull request to /pr-preview/pr-<number>/, until the pull request closes
+# - main to /dev/
+# - a release to /latest-tag/ and /vX.Y.Z/, and nothing for a prerelease
+# The site root redirects to /dev/ after a push to main, and to /latest-tag/ after the newest release.
+# Settings: https://morrison-lab.github.io/gha/reference/altdoc-multiversion-docs.html
+# One job runs the package's code with a token that can only read,
+# and a second job, which runs none of it, deploys the result (Morrison-Lab/gha#3379).
+# Don't name a concurrency group `gh-pages` here: the called workflow uses that name.
 on:
   pull_request:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - closed
-    # uncomment the following lines to restrict when this workflow runs:
-    # paths:
-    #   - 'man/**'
-    #   - 'altdoc/**'
-    #   - 'vignettes/**'
-    #   - '_quarto.yml'
-    #   - '.github/workflows/docs.yaml'
-    #   - 'README.md'
-    #   - 'index.qmd'
+    types: [opened, reopened, synchronize, closed]
   push:
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'         # build on version tags
-      - '!v[0-9]+.[0-9]+.[0-9]+.[0-9]+' # but not if version involves a dev component
-    branches:
-      - main
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
     inputs:
-      tag:
-        description: Tag to deploy
+      version:
+        description: Documentation version to deploy
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - stable
+      release_tag:
+        description: Stable release tag to deploy when version=stable (for example, v1.2.3)
         required: false
-        default: ''
+        type: string
 
 name: docs
 
-env:
-    PREVIEW_BRANCH: gh-pages
+permissions: {}
 
 jobs:
   docs:
-    runs-on: ubuntu-latest
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
-    timeout-minutes: 30
-    # Only restrict concurrency for non-PR jobs
-    concurrency:
-      group: docs-${{ github.event_name != 'pull_request' || github.run_id }}
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-    # This job builds a pull request's code beside a token that can write.
-    # A fork's token can only read, and a branch's author can already push.
-    # Splitting the build from the deploy is tracked in
-    # https://github.com/Morrison-Lab/gha/issues/3379
     permissions:
       contents: write
       pull-requests: write
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Quarto
-        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b  # v2.2.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tinytex: true
-
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
-        with:
-          use-public-rspm: true
-
-      - name: Install R dependencies
-        uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
-        with:
-          needs: |
-            connect
-            website
-          extra-packages: |
-            d-morrison/altdoc@recursive-qmd-search
-            quarto-dev/quarto-r
-            any::sessioninfo
-            local::.
-
-      # Verify development environment is properly configured
-      - name: Verify development environment
-        shell: bash
-        run: |
-          echo "=== Development Environment Status ==="
-          export QUARTO_LOG_LEVEL=DEBUG
-          # Check R installation
-          Rscript -e 'cat("R version:", R.version.string, "\n")'
-
-          # Verify Quarto is installed and working
-          echo ""
-          echo "=== Quarto Status ==="
-          quarto --version
-          quarto check
-
-          echo ""
-          echo "Development environment setup complete!"
-
-      - name: Build site
-        # uncomment the next two lines to get full debugging output
-        # env:
-          # QUARTO_LOG_LEVEL: DEBUG
-        timeout-minutes: 20
-        run: |
-          # If parallel = TRUE in render_docs()
-          # future::plan(future::multicore)
-          # sessioninfo::session_info() # already done in Install R dependencies
-          altdoc::render_docs(verbose = TRUE, parallel = FALSE, freeze = FALSE)
-        shell: Rscript {0}
-
-      # If event is a tag, set subdir to '<tag_name>'
-      - name: "[tag] Set documentation subdirectory"
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        run: |
-          echo "subdir=${GITHUB_REF#refs/tags/}" >> "$GITHUB_ENV"
-
-      # If event is workflow_dispatch, set subdir to 'inputs.tag'
-      - name: '[dispatch] Set documentation subdirectory'
-        if: github.event_name == 'workflow_dispatch'
-        shell: bash
-        env:
-          TAG: ${{ github.event.inputs.tag }}
-        run: |
-          # The tag is typed by hand, and a line break in it would set another variable.
-          if [[ "$TAG" == *[$'\r\n']* ]]; then
-            echo "::error::The tag must be one line."
-            exit 1
-          fi
-          echo "subdir=$TAG" >> "$GITHUB_ENV"
-
-      # If event is a push to main (not a tag), set subdir to empty (deploy to root)
-      - name: "[main] Set documentation subdirectory to root"
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          echo "PKGDOWN_DEV_MODE=release" >> "$GITHUB_ENV"
-          echo "subdir=docs" >> "$GITHUB_ENV"
-
-      - name: Debug subdir
-        run: |
-          echo "Subdir is set to: ${subdir:-}"
-
-      - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
-        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445  # v4.9.0
-        with:
-          clean-exclude: pr-preview
-          branch: gh-pages # potentially different from ${{ env.PREVIEW_BRANCH }}
-          folder: docs
-          # target-folder: $subdir # figure out later
-
-      - name: Deploy PR Preview
-        id: preview-step
-        if: github.event_name == 'pull_request'
-        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976  # v1.8.2
-        with:
-          source-dir: docs
-          preview-branch: ${{ env.PREVIEW_BRANCH }}
-          comment: "false"
-          wait-for-pages-deployment: true
-
-      # following https://github.com/rossjrw/pr-preview-action?tab=readme-ov-file#customise-the-sticky-comment:
-      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe  # v4.0.2
-        if: steps.preview-step.outputs.deployment-action == 'deploy' && env.deployment_status == 'success'
-        with:
-          header: pr-preview
-          recreate: true
-          message: |
-              [PR Preview Action](https://github.com/rossjrw/pr-preview-action) ${{ steps.preview-step.outputs.action-version }}
-              :---:
-              | <p><img src="https://qr.rossjrw.com/?url=${{ steps.preview-step.outputs.preview-url }}" height="100" align="right" alt="QR code for preview link"></p> :rocket: View preview at <br> ${{ steps.preview-step.outputs.preview-url }} <br><br>
-              | <h6>Built to branch [`${{ env.PREVIEW_BRANCH }}`](${{ github.server_url }}/${{ github.repository }}/tree/${{ env.PREVIEW_BRANCH }}) at ${{ steps.preview-step.outputs.action-start-time }}. <br> Preview will be ready when the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) is complete. <br><br> </h6>
-
-      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe  # v4.0.2
-        if: steps.preview-step.outputs.deployment-action == 'remove' && env.deployment_status == 'success'
-        with:
-            header: pr-preview
-            message: |
-                [PR Preview Action](https://github.com/rossjrw/pr-preview-action) ${{ steps.preview-step.outputs.action-version }}
-                :---:
-                Preview removed because the pull request was closed.
-                ${{ steps.preview-step.outputs.action-start-time }}
+    uses: Morrison-Lab/gha/.github/workflows/altdoc-multiversion-docs.yml@v3
+    with:
+      dispatch-version: ${{ github.event.inputs.version }}
+      dispatch-release-tag: ${{ github.event.inputs.release_tag }}
+      version-dropdown-title-template: 'Version: {version}'
+      r-packages: |
+        d-morrison/altdoc@recursive-qmd-search
+        quarto-dev/quarto-r
+        any::sessioninfo
+        local::.
+      # main's pages were at the site root until January 2027.
+      # Each old address redirects to the same page under /dev/.
+      # A page at the root needs the `*`: without it, the redirect adds a `/` after `.html`.
+      legacy-paths: |
+        man=dev/man
+        vignettes=dev/vignettes
+        CITATION.html*=dev/CITATION.html*
+        CODE_OF_CONDUCT.html*=dev/CODE_OF_CONDUCT.html*
+        CONTRIBUTING.html*=dev/CONTRIBUTING.html*
+        LICENSE.html*=dev/LICENSE.html*
+        NEWS.html*=dev/NEWS.html*
