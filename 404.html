@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page not found</title>
+<script>
+(function () {
+  var basePath = "/rmb/";
+  var exact = {};
+  var prefixes = [["CODE_OF_CONDUCT.html", "dev/CODE_OF_CONDUCT.html*"], ["CONTRIBUTING.html", "dev/CONTRIBUTING.html*"], ["CITATION.html", "dev/CITATION.html*"], ["LICENSE.html", "dev/LICENSE.html*"], ["NEWS.html", "dev/NEWS.html*"]];
+  var moved = {"man": "dev/man", "vignettes": "dev/vignettes"};
+  var path = window.location.pathname;
+  if (path.indexOf(basePath) !== 0) {
+    return;
+  }
+  var rest = path.slice(basePath.length);
+  var cleanRest = rest.length > 0 && rest.charAt(rest.length - 1) === "/" ? rest.slice(0, -1) : rest;
+  if (Object.prototype.hasOwnProperty.call(exact, cleanRest)) {
+    window.location.replace(
+      basePath + exact[cleanRest] + window.location.search + window.location.hash
+    );
+    return;
+  }
+  for (var i = 0; i < prefixes.length; i++) {
+    var prefix = prefixes[i][0];
+    var target = prefixes[i][1];
+    if (rest.indexOf(prefix) === 0) {
+      var remainder = rest.slice(prefix.length);
+      var dest = target.indexOf("*") !== -1 ? target.replace("*", remainder) : target;
+      window.location.replace(
+        basePath + dest + window.location.search + window.location.hash
+      );
+      return;
+    }
+    if (rest === prefix.slice(0, -1)) {
+      var dest = target.indexOf("*") !== -1 ? target.replace("*", "") : target;
+      window.location.replace(
+        basePath + dest + window.location.search + window.location.hash
+      );
+      return;
+    }
+  }
+  var slash = rest.indexOf("/");
+  var head = slash === -1 ? rest : rest.slice(0, slash);
+  if (!Object.prototype.hasOwnProperty.call(moved, head)) {
+    return;
+  }
+  var tail = slash === -1 ? "" : rest.slice(slash + 1);
+  window.location.replace(
+    basePath + moved[head] + "/" + tail + window.location.search + window.location.hash
+  );
+})();
+</script>
+</head>
+<body>
+<h1>Page not found</h1>
+<p>This page does not exist, or it moved to a different documentation version.</p>
+<p><a href="https://Morrison-Lab.github.io/rmb/">Go to the documentation home page</a></p>
+</body>
+</html>
